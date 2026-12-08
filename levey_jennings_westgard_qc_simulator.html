@@ -1,0 +1,1364 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Clinical Chemistry Levey-Jennings &amp; Westgard QC Simulator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body { font-family: 'Inter', system-ui, sans-serif; }
+    .mono { font-family: 'JetBrains Mono', ui-monospace, monospace; }
+    /* Custom subtle scrollbars */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    .dark ::-webkit-scrollbar-thumb { background: #475569; }
+    input[type="range"] { accent-color: #0284c7; }
+    .dark input[type="range"] { accent-color: #38bdf8; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased transition-colors duration-200 min-h-screen">
+
+  <!-- Top Header -->
+  <header class="sticky top-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-b border-slate-200 dark:border-slate-800">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-sky-600 text-white flex items-center justify-center shadow-sm">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 12h4l3-7 4 14 3-7h4" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900 dark:text-white leading-tight">
+            Levey-Jennings &amp; Westgard QC Simulator
+          </h1>
+          <p class="text-xs text-slate-500 dark:text-slate-400">
+            Clinical Chemistry Internal Quality Control &amp; Multirule Evaluation
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 sm:gap-3">
+        <span id="headerAnalyteBadge" class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+          Glucose (mg/dL)
+        </span>
+        <button id="themeToggle" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 transition cursor-pointer">
+          <svg id="sunIcon" class="w-4 h-4 hidden dark:block text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="4" /><path stroke-linecap="round" d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41" />
+          </svg>
+          <svg id="moonIcon" class="w-4 h-4 block dark:hidden text-slate-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" />
+          </svg>
+          <span id="themeLabel">Dark</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Responsive 2-Column Layout -->
+  <main class="max-w-[1440px] mx-auto px-4 sm:px-6 py-5 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+    <!-- LEFT / MAIN COLUMN (8 cols) -->
+    <div class="lg:col-span-8 flex flex-col gap-5">
+
+      <!-- Live Decision Banner -->
+      <section id="decisionBanner" class="rounded-xl border p-4 bg-emerald-50 border-emerald-200 dark:bg-emerald-950/40 dark:border-emerald-800/60 transition-colors">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div class="flex items-start sm:items-center gap-3">
+            <div id="decisionIcon" class="w-9 h-9 rounded-lg flex items-center justify-center shrink-0 bg-emerald-600 text-white">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+              </svg>
+            </div>
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <h2 id="decisionTitle" class="text-sm sm:text-base font-bold tracking-tight text-emerald-900 dark:text-emerald-200">
+                  ACCEPT RUN — IN CONTROL
+                </h2>
+                <span id="decisionErrorType" class="hidden px-2 py-0.5 rounded text-[11px] font-semibold uppercase tracking-wide"></span>
+              </div>
+              <p id="decisionDetail" class="text-xs sm:text-sm text-emerald-800/90 dark:text-emerald-300/90 mt-0.5">
+                All control levels within acceptable Westgard limits. Patient results may be released.
+              </p>
+            </div>
+          </div>
+          <div id="decisionRunBadge" class="mono text-xs font-semibold px-2.5 py-1 rounded-md bg-white/80 dark:bg-slate-900/70 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 self-start sm:self-center shrink-0">
+            Run #15
+          </div>
+        </div>
+      </section>
+
+      <!-- Dual-Level Synchronized Levey-Jennings Charts -->
+      <section class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+        <div class="px-4 py-3 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-semibold text-slate-900 dark:text-white">
+              Synchronized Levey-Jennings Control Charts
+            </h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">
+              Hover any point for Z-score &amp; rule details &bull; Click anywhere on a chart to plot a custom run at that SD level
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-3 text-[11px] font-medium text-slate-600 dark:text-slate-400">
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-sky-600"></span> In-Control</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full border-2 border-amber-500 bg-white dark:bg-slate-900"></span> 1<sub>2s</sub> Warning</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-red-600"></span> Rejected</span>
+          </div>
+        </div>
+
+        <!-- Chart 1: Level 1 -->
+        <div class="p-4 border-b border-slate-200 dark:border-slate-800">
+          <div class="flex items-center justify-between mb-2">
+            <div class="flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-sky-600"></span>
+              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                Level 1 — Normal Control
+              </h3>
+            </div>
+            <span id="l1TargetLabel" class="mono text-xs text-slate-500 dark:text-slate-400">
+              Target: 95.0 &plusmn; 2.5 mg/dL
+            </span>
+          </div>
+          <div id="chartWrapL1" class="relative w-full overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950">
+            <canvas id="canvasL1" class="block cursor-crosshair"></canvas>
+          </div>
+        </div>
+
+        <!-- Chart 2: Level 2 -->
+        <div class="p-4">
+          <div class="flex items-center justify-between mb-2">
+            <div class="flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-teal-600"></span>
+              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                Level 2 — Abnormal / Pathological Control
+              </h3>
+            </div>
+            <span id="l2TargetLabel" class="mono text-xs text-slate-500 dark:text-slate-400">
+              Target: 280.0 &plusmn; 7.0 mg/dL
+            </span>
+          </div>
+          <div id="chartWrapL2" class="relative w-full overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950">
+            <canvas id="canvasL2" class="block cursor-crosshair"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- QC Run Audit Log -->
+      <section class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+        <div class="px-4 py-3 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-semibold text-slate-900 dark:text-white">QC Run Audit Log</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Complete chronological record of control measurements and Westgard rule evaluations</p>
+          </div>
+          <button id="exportCsvBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700 transition cursor-pointer">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3" />
+            </svg>
+            Download CSV
+          </button>
+        </div>
+
+        <div class="max-h-72 overflow-y-auto overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead class="sticky top-0 bg-slate-50 dark:bg-slate-800/90 text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-700 uppercase tracking-wider text-[11px]">
+              <tr>
+                <th class="py-2.5 px-3 font-semibold">Run #</th>
+                <th class="py-2.5 px-3 font-semibold">Level 1 (Z)</th>
+                <th class="py-2.5 px-3 font-semibold">Level 2 (Z)</th>
+                <th class="py-2.5 px-3 font-semibold">Triggered Rules</th>
+                <th class="py-2.5 px-3 font-semibold text-right">Decision</th>
+              </tr>
+            </thead>
+            <tbody id="auditLogBody" class="divide-y divide-slate-100 dark:divide-slate-800">
+              <!-- Populated dynamically -->
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <!-- RIGHT SIDEBAR (4 cols) -->
+    <aside class="lg:col-span-4 flex flex-col gap-5">
+
+      <!-- 1. Simulation Controls & Error Injection -->
+      <section class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm p-4 flex flex-col gap-4">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-semibold text-slate-900 dark:text-white">Simulation &amp; Error Injection</h2>
+          <span id="autoStatusDot" class="hidden inline-flex items-center gap-1.5 text-[11px] font-medium text-sky-600 dark:text-sky-400">
+            <span class="w-2 h-2 rounded-full bg-sky-500 animate-pulse"></span> Running
+          </span>
+        </div>
+
+        <!-- Primary Action Buttons -->
+        <div class="grid grid-cols-2 gap-2">
+          <button id="runNextBtn" type="button" class="px-3 py-2 rounded-lg text-xs font-semibold bg-sky-600 hover:bg-sky-700 text-white shadow-sm transition cursor-pointer">
+            + Run Next QC
+          </button>
+          <button id="run10Btn" type="button" class="px-3 py-2 rounded-lg text-xs font-semibold bg-slate-900 dark:bg-slate-700 hover:bg-slate-800 dark:hover:bg-slate-600 text-white shadow-sm transition cursor-pointer">
+            + Run 10 Points
+          </button>
+          <button id="autoPlayBtn" type="button" class="px-3 py-2 rounded-lg text-xs font-semibold bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 transition cursor-pointer">
+            Auto-Play
+          </button>
+          <button id="resetBtn" type="button" class="px-3 py-2 rounded-lg text-xs font-semibold bg-white dark:bg-slate-800 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-900/60 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition cursor-pointer">
+            Clear / Reset
+          </button>
+        </div>
+
+        <!-- Quick Error Scenario Presets -->
+        <div>
+          <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">
+            Quick Error Scenarios
+          </label>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button data-scenario="normal" type="button" class="scenario-btn px-2.5 py-1.5 rounded-lg text-xs font-medium text-left border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 hover:border-sky-400 dark:hover:border-sky-500 transition cursor-pointer">
+              Normal (In-Control)
+            </button>
+            <button data-scenario="spike" type="button" class="scenario-btn px-2.5 py-1.5 rounded-lg text-xs font-medium text-left border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 hover:border-rose-400 dark:hover:border-rose-500 transition cursor-pointer">
+              Random Spike (1<sub>3s</sub>/R<sub>4s</sub>)
+            </button>
+            <button data-scenario="shift" type="button" class="scenario-btn px-2.5 py-1.5 rounded-lg text-xs font-medium text-left border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 hover:border-amber-400 dark:hover:border-amber-500 transition cursor-pointer">
+              Systematic Shift (+1.8s)
+            </button>
+            <button data-scenario="drift" type="button" class="scenario-btn px-2.5 py-1.5 rounded-lg text-xs font-medium text-left border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 hover:border-amber-400 dark:hover:border-amber-500 transition cursor-pointer">
+              Reagent Drift (+0.25s/run)
+            </button>
+            <button data-scenario="imprecision" type="button" class="scenario-btn col-span-2 px-2.5 py-1.5 rounded-lg text-xs font-medium text-left border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 hover:border-rose-400 dark:hover:border-rose-500 transition cursor-pointer">
+              Increased Imprecision (2.2&times; SD Noise)
+            </button>
+          </div>
+        </div>
+
+        <!-- Fine-Tune Sliders -->
+        <div class="space-y-3 pt-2 border-t border-slate-100 dark:border-slate-800">
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span class="text-slate-600 dark:text-slate-400 font-medium">Systematic Bias</span>
+              <span id="biasVal" class="mono font-semibold text-slate-900 dark:text-white">0.0 SD</span>
+            </div>
+            <input id="biasSlider" type="range" min="-3.5" max="3.5" step="0.1" value="0" class="w-full h-1.5 bg-slate-200 dark:bg-slate-700 rounded-lg cursor-pointer" />
+          </div>
+
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span class="text-slate-600 dark:text-slate-400 font-medium">Drift per Run</span>
+              <span id="driftVal" class="mono font-semibold text-slate-900 dark:text-white">0.00 SD</span>
+            </div>
+            <input id="driftSlider" type="range" min="-0.5" max="0.5" step="0.05" value="0" class="w-full h-1.5 bg-slate-200 dark:bg-slate-700 rounded-lg cursor-pointer" />
+          </div>
+
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span class="text-slate-600 dark:text-slate-400 font-medium">Imprecision Multiplier</span>
+              <span id="noiseVal" class="mono font-semibold text-slate-900 dark:text-white">1.0&times;</span>
+            </div>
+            <input id="noiseSlider" type="range" min="0.5" max="3.0" step="0.1" value="1.0" class="w-full h-1.5 bg-slate-200 dark:bg-slate-700 rounded-lg cursor-pointer" />
+          </div>
+
+          <div>
+            <label for="errorTarget" class="block text-xs text-slate-600 dark:text-slate-400 font-medium mb-1">Apply Error To</label>
+            <select id="errorTarget" class="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs px-2.5 py-1.5 text-slate-800 dark:text-slate-200">
+              <option value="both">Both Levels (L1 &amp; L2)</option>
+              <option value="l1">Level 1 Only (Normal)</option>
+              <option value="l2">Level 2 Only (Abnormal)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Manual Run Entry -->
+        <div class="pt-3 border-t border-slate-100 dark:border-slate-800">
+          <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">
+            Manual Run Entry
+          </label>
+          <form id="manualForm" class="grid grid-cols-2 gap-2">
+            <div>
+              <input id="manualL1" type="number" step="any" placeholder="L1 Value" required class="w-full mono text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-1.5 text-slate-900 dark:text-white" />
+            </div>
+            <div>
+              <input id="manualL2" type="number" step="any" placeholder="L2 Value" required class="w-full mono text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-1.5 text-slate-900 dark:text-white" />
+            </div>
+            <button type="submit" class="col-span-2 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition cursor-pointer">
+              Add Manual Run
+            </button>
+          </form>
+        </div>
+      </section>
+
+      <!-- 2. Westgard Multirule Configuration -->
+      <section class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm p-4 flex flex-col gap-3">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-sm font-semibold text-slate-900 dark:text-white">Westgard Multirules</h2>
+          <div class="inline-flex rounded-lg bg-slate-100 dark:bg-slate-800 p-0.5 border border-slate-200 dark:border-slate-700 text-[11px] font-semibold">
+            <button id="modeClassic" type="button" class="px-2 py-1 rounded-md bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm cursor-pointer">Classic</button>
+            <button id="modeModern" type="button" class="px-2 py-1 rounded-md text-slate-500 dark:text-slate-400 cursor-pointer">Modern</button>
+          </div>
+        </div>
+        <p id="modeDesc" class="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+          <strong>Classic Westgard:</strong> 1<sub>2s</sub> acts as a warning screen; rejection rules are evaluated only when a control exceeds &plusmn;2 SD.
+        </p>
+
+        <div class="grid grid-cols-1 gap-1.5 text-xs">
+          <label class="flex items-center justify-between p-2 rounded-lg border border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 cursor-pointer">
+            <span class="flex items-center gap-2">
+              <input type="checkbox" class="rule-toggle rounded text-sky-600" data-rule="1_2s" checked />
+              <span class="font-semibold mono">1<sub>2s</sub></span>
+              <span class="text-slate-500 dark:text-slate-400">Warning (&gt;&plusmn;2s)</span>
+            </span>
+            <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300">Warn</span>
+          </label>
+
+          <label class="flex items-center justify-between p-2 rounded-lg border border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 cursor-pointer">
+            <span class="flex items-center gap-2">
+              <input type="checkbox" class="rule-toggle rounded text-sky-600" data-rule="1_3s" checked />
+              <span class="font-semibold mono">1<sub>3s</sub></span>
+              <span class="text-slate-500 dark:text-slate-400">Random (&gt;&plusmn;3s)</span>
+            </span>
+            <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-rose-100 text-rose-800 dark:bg-rose-900/50 dark:text-rose-300">Reject</span>
+          </label>
+
+          <label class="flex items-center justify-between p-2 rounded-lg border border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 cursor-pointer">
+            <span class="flex items-center gap-2">
+              <input type="checkbox" class="rule-toggle rounded text-sky-600" data-rule="2_2s" checked />
+              <span class="font-semibold mono">2<sub>2s</sub></span>
+              <span class="text-slate-500 dark:text-slate-400">Systematic (2 &gt;&plusmn;2s)</span>
+            </span>
+            <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-rose-100 text-rose-800 dark:bg-rose-900/50 dark:text-rose-300">Reject</span>
+          </label>
+
+          <label class="flex items-center justify-between p-2 rounded-lg border border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 cursor-pointer">
+            <span class="flex items-center gap-2">
+              <input type="checkbox" class="rule-toggle rounded text-sky-600" data-rule="R_4s" checked />
+              <span class="font-semibold mono">R<sub>4s</sub></span>
+              <span class="text-slate-500 dark:text-slate-400">Random (within-run 4s)</span>
+            </span>
+            <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-rose-100 text-rose-800 dark:bg-rose-900/50 dark:text-rose-300">Reject</span>
+          </label>
+
+          <label class="flex items-center justify-between p-2 rounded-lg border border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 cursor-pointer">
+            <span class="flex items-center gap-2">
+              <input type="checkbox" class="rule-toggle rounded text-sky-600" data-rule="4_1s" checked />
+              <span class="font-semibold mono">4<sub>1s</sub></span>
+              <span class="text-slate-500 dark:text-slate-400">Systematic (4 &gt;&plusmn;1s)</span>
+            </span>
+            <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-rose-100 text-rose-800 dark:bg-rose-900/50 dark:text-rose-300">Reject</span>
+          </label>
+
+          <label class="flex items-center justify-between p-2 rounded-lg border border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 cursor-pointer">
+            <span class="flex items-center gap-2">
+              <input type="checkbox" class="rule-toggle rounded text-sky-600" data-rule="10_x" checked />
+              <span class="font-semibold mono">10<sub>x</sub></span>
+              <span class="text-slate-500 dark:text-slate-400">Systematic (10 same side)</span>
+            </span>
+            <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-rose-100 text-rose-800 dark:bg-rose-900/50 dark:text-rose-300">Reject</span>
+          </label>
+        </div>
+      </section>
+
+      <!-- 3. Analyte Presets & Target Settings -->
+      <section class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm p-4 flex flex-col gap-3">
+        <h2 class="text-sm font-semibold text-slate-900 dark:text-white">Analyte &amp; Target Parameters</h2>
+        <select id="analytePreset" class="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-medium px-2.5 py-2 text-slate-800 dark:text-slate-200">
+          <option value="glucose">Glucose (mg/dL)</option>
+          <option value="cholesterol">Cholesterol (mg/dL)</option>
+          <option value="creatinine">Creatinine (mg/dL)</option>
+          <option value="potassium">Potassium (mmol/L)</option>
+          <option value="custom">Custom Analyte</option>
+        </select>
+
+        <div class="grid grid-cols-2 gap-2 text-xs">
+          <div>
+            <label class="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">L1 Mean</label>
+            <input id="targetL1Mean" type="number" step="any" class="w-full mono rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-1.5" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">L1 SD</label>
+            <input id="targetL1Sd" type="number" step="any" min="0.001" class="w-full mono rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-1.5" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">L2 Mean</label>
+            <input id="targetL2Mean" type="number" step="any" class="w-full mono rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-1.5" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">L2 SD</label>
+            <input id="targetL2Sd" type="number" step="any" min="0.001" class="w-full mono rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-1.5" />
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. Live Statistics Cards -->
+      <section class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm p-4 flex flex-col gap-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-semibold text-slate-900 dark:text-white">Live QC Statistics</h2>
+          <span id="statsSummaryCounts" class="mono text-[11px] text-slate-500 dark:text-slate-400">Runs: 0 | Rejects: 0</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <!-- Level 1 Stats -->
+          <div class="rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 p-3">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-sky-700 dark:text-sky-400 mb-2">Level 1</div>
+            <div class="space-y-1 text-xs">
+              <div class="flex justify-between"><span class="text-slate-500 dark:text-slate-400">Mean</span><span id="statL1Mean" class="mono font-semibold">--</span></div>
+              <div class="flex justify-between"><span class="text-slate-500 dark:text-slate-400">SD</span><span id="statL1Sd" class="mono font-semibold">--</span></div>
+              <div class="flex justify-between"><span class="text-slate-500 dark:text-slate-400">%CV</span><span id="statL1Cv" class="mono font-semibold">--</span></div>
+            </div>
+          </div>
+
+          <!-- Level 2 Stats -->
+          <div class="rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 p-3">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-teal-700 dark:text-teal-400 mb-2">Level 2</div>
+            <div class="space-y-1 text-xs">
+              <div class="flex justify-between"><span class="text-slate-500 dark:text-slate-400">Mean</span><span id="statL2Mean" class="mono font-semibold">--</span></div>
+              <div class="flex justify-between"><span class="text-slate-500 dark:text-slate-400">SD</span><span id="statL2Sd" class="mono font-semibold">--</span></div>
+              <div class="flex justify-between"><span class="text-slate-500 dark:text-slate-400">%CV</span><span id="statL2Cv" class="mono font-semibold">--</span></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </aside>
+  </main>
+
+  <!-- Floating Interactive Tooltip -->
+  <div id="chartTooltip" class="fixed z-50 pointer-events-none hidden bg-slate-900/95 dark:bg-slate-800/95 text-white text-xs rounded-lg shadow-xl border border-slate-700 p-3 min-w-[200px] backdrop-blur-sm"></div>
+
+  <script>
+    // =========================================================================
+    // 1. ANALYTE PRESETS & APPLICATION STATE
+    // =========================================================================
+    const PRESETS = {
+      glucose:     { name: 'Glucose',     unit: 'mg/dL',  decimals: 1, l1Mean: 95.0,  l1Sd: 2.5,  l2Mean: 280.0, l2Sd: 7.0 },
+      cholesterol: { name: 'Cholesterol', unit: 'mg/dL',  decimals: 1, l1Mean: 200.0, l1Sd: 4.0,  l2Mean: 250.0, l2Sd: 5.0 },
+      creatinine:  { name: 'Creatinine',  unit: 'mg/dL',  decimals: 2, l1Mean: 1.00,  l1Sd: 0.04, l2Mean: 4.50,  l2Sd: 0.15 },
+      potassium:   { name: 'Potassium',   unit: 'mmol/L', decimals: 2, l1Mean: 3.80,  l1Sd: 0.08, l2Mean: 6.20,  l2Sd: 0.12 },
+      custom:      { name: 'Custom',      unit: 'units',  decimals: 2, l1Mean: 100.0, l1Sd: 5.0,  l2Mean: 200.0, l2Sd: 10.0 },
+    };
+
+    const state = {
+      presetKey: 'glucose',
+      analyte: { ...PRESETS.glucose },
+      runs: [], // Array of { run, l1Val, l2Val, z1, z2, rules: [], l1Rules: [], l2Rules: [], status: 'ACCEPT'|'WARNING'|'REJECT', errorType }
+      rules: {
+        '1_2s': true,
+        '1_3s': true,
+        '2_2s': true,
+        'R_4s': true,
+        '4_1s': true,
+        '10_x': true,
+      },
+      mode: 'classic', // 'classic' | 'modern'
+      bias: 0,         // SD
+      drift: 0,        // SD per run
+      driftStep: 0,    // accumulated steps since drift started
+      noise: 1.0,      // SD multiplier
+      errorTarget: 'both', // 'both' | 'l1' | 'l2'
+      autoPlayTimer: null,
+      hoverInfo: null,
+    };
+
+    // =========================================================================
+    // 2. STATISTICAL & GAUSSIAN UTILITIES
+    // =========================================================================
+    function randNormal() {
+      // Box-Muller transform
+      let u = 0, v = 0;
+      while (u === 0) u = Math.random();
+      while (v === 0) v = Math.random();
+      return Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
+    }
+
+    function fmtVal(v) {
+      return Number(v).toFixed(state.analyte.decimals);
+    }
+
+    function fmtZ(z) {
+      return (z >= 0 ? '+' : '') + z.toFixed(2) + 's';
+    }
+
+    // =========================================================================
+    // 3. COMPLETE WESTGARD MULTIRULE ENGINE
+    // =========================================================================
+    function evaluateWestgard(runsList) {
+      const r = state.rules;
+      const isClassic = state.mode === 'classic';
+
+      for (let i = 0; i < runsList.length; i++) {
+        const cur = runsList[i];
+        cur.z1 = (cur.l1Val - state.analyte.l1Mean) / state.analyte.l1Sd;
+        cur.z2 = (cur.l2Val - state.analyte.l2Mean) / state.analyte.l2Sd;
+
+        const triggered = new Set();
+        const l1Triggered = new Set();
+        const l2Triggered = new Set();
+
+        const absZ1 = Math.abs(cur.z1);
+        const absZ2 = Math.abs(cur.z2);
+
+        const warn1 = absZ1 > 2;
+        const warn2 = absZ2 > 2;
+        const anyWarn = warn1 || warn2;
+
+        if (r['1_2s']) {
+          if (warn1) { triggered.add('1_2s'); l1Triggered.add('1_2s'); }
+          if (warn2) { triggered.add('1_2s'); l2Triggered.add('1_2s'); }
+        }
+
+        // In Classic Westgard, 1_2s gates all rejection rules.
+        // In Modern Westgard, all enabled rejection rules are evaluated independently.
+        const checkRejections = !isClassic || anyWarn;
+
+        if (checkRejections) {
+          // 1_3s: Single control exceeds ±3 SD (Random Error)
+          if (r['1_3s']) {
+            if (absZ1 > 3) { triggered.add('1_3s'); l1Triggered.add('1_3s'); }
+            if (absZ2 > 3) { triggered.add('1_3s'); l2Triggered.add('1_3s'); }
+          }
+
+          // R_4s: Within-run only — one control > +2s and other < -2s (Random Error)
+          if (r['R_4s']) {
+            if ((cur.z1 > 2 && cur.z2 < -2) || (cur.z1 < -2 && cur.z2 > 2)) {
+              triggered.add('R_4s');
+              l1Triggered.add('R_4s');
+              l2Triggered.add('R_4s');
+            }
+          }
+
+          // 2_2s: Two consecutive results exceed same ±2 SD (Systematic Error)
+          if (r['2_2s']) {
+            // Within-run across L1 & L2
+            if ((cur.z1 > 2 && cur.z2 > 2) || (cur.z1 < -2 && cur.z2 < -2)) {
+              triggered.add('2_2s');
+              l1Triggered.add('2_2s');
+              l2Triggered.add('2_2s');
+            }
+            // Across-run within same level
+            if (i >= 1) {
+              const prev = runsList[i - 1];
+              if ((cur.z1 > 2 && prev.z1 > 2) || (cur.z1 < -2 && prev.z1 < -2)) {
+                triggered.add('2_2s'); l1Triggered.add('2_2s');
+              }
+              if ((cur.z2 > 2 && prev.z2 > 2) || (cur.z2 < -2 && prev.z2 < -2)) {
+                triggered.add('2_2s'); l2Triggered.add('2_2s');
+              }
+            }
+          }
+
+          // 4_1s: Four consecutive results exceed same ±1 SD (Systematic Error)
+          if (r['4_1s']) {
+            // Within L1 over 4 consecutive runs
+            if (i >= 3) {
+              const slice = runsList.slice(i - 3, i + 1);
+              if (slice.every(x => x.z1 > 1) || slice.every(x => x.z1 < -1)) {
+                triggered.add('4_1s'); l1Triggered.add('4_1s');
+              }
+              if (slice.every(x => x.z2 > 1) || slice.every(x => x.z2 < -1)) {
+                triggered.add('4_1s'); l2Triggered.add('4_1s');
+              }
+            }
+            // Across both levels over 2 consecutive runs (4 measurements total)
+            if (i >= 1) {
+              const prev = runsList[i - 1];
+              const vals = [prev.z1, prev.z2, cur.z1, cur.z2];
+              if (vals.every(v => v > 1) || vals.every(v => v < -1)) {
+                triggered.add('4_1s'); l1Triggered.add('4_1s'); l2Triggered.add('4_1s');
+              }
+            }
+          }
+
+          // 10_x: Ten consecutive results on same side of mean (Systematic Error)
+          if (r['10_x']) {
+            // Within one level over 10 consecutive runs
+            if (i >= 9) {
+              const slice = runsList.slice(i - 9, i + 1);
+              if (slice.every(x => x.z1 > 0) || slice.every(x => x.z1 < 0)) {
+                triggered.add('10_x'); l1Triggered.add('10_x');
+              }
+              if (slice.every(x => x.z2 > 0) || slice.every(x => x.z2 < 0)) {
+                triggered.add('10_x'); l2Triggered.add('10_x');
+              }
+            }
+            // Across both levels over 5 consecutive runs (10 measurements total)
+            if (i >= 4) {
+              const slice = runsList.slice(i - 4, i + 1);
+              const allPos = slice.every(x => x.z1 > 0 && x.z2 > 0);
+              const allNeg = slice.every(x => x.z1 < 0 && x.z2 < 0);
+              if (allPos || allNeg) {
+                triggered.add('10_x'); l1Triggered.add('10_x'); l2Triggered.add('10_x');
+              }
+            }
+          }
+        }
+
+        cur.rules = Array.from(triggered);
+        cur.l1Rules = Array.from(l1Triggered);
+        cur.l2Rules = Array.from(l2Triggered);
+
+        const rejectRules = cur.rules.filter(rule => rule !== '1_2s');
+        if (rejectRules.length > 0) {
+          cur.status = 'REJECT';
+          const hasRandom = rejectRules.some(x => x === '1_3s' || x === 'R_4s');
+          const hasSys = rejectRules.some(x => x === '2_2s' || x === '4_1s' || x === '10_x');
+          cur.errorType = hasRandom && hasSys ? 'Random & Systematic' : hasRandom ? 'Random Error' : 'Systematic Error';
+        } else if (cur.rules.includes('1_2s')) {
+          cur.status = 'WARNING';
+          cur.errorType = 'Warning Only';
+        } else {
+          cur.status = 'ACCEPT';
+          cur.errorType = null;
+        }
+      }
+    }
+
+    function formatRuleLabel(code) {
+      const map = {
+        '1_2s': '1₂s',
+        '1_3s': '1₃s',
+        '2_2s': '2₂s',
+        'R_4s': 'R₄s',
+        '4_1s': '4₁s',
+        '10_x': '10x',
+      };
+      return map[code] || code;
+    }
+
+    // =========================================================================
+    // 4. RUN GENERATION & BASELINE INITIALIZATION
+    // =========================================================================
+    function generateNextRun(customZ1 = null, customZ2 = null) {
+      if (state.drift !== 0) state.driftStep += 1;
+      const driftOffset = state.drift * state.driftStep;
+
+      const applyL1 = state.errorTarget === 'both' || state.errorTarget === 'l1';
+      const applyL2 = state.errorTarget === 'both' || state.errorTarget === 'l2';
+
+      const z1 = customZ1 !== null
+        ? customZ1
+        : randNormal() * (applyL1 ? state.noise : 1.0) + (applyL1 ? state.bias + driftOffset : 0);
+
+      const z2 = customZ2 !== null
+        ? customZ2
+        : randNormal() * (applyL2 ? state.noise : 1.0) + (applyL2 ? state.bias + driftOffset : 0);
+
+      const l1Val = state.analyte.l1Mean + z1 * state.analyte.l1Sd;
+      const l2Val = state.analyte.l2Mean + z2 * state.analyte.l2Sd;
+
+      state.runs.push({
+        run: state.runs.length + 1,
+        l1Val,
+        l2Val,
+        z1,
+        z2,
+        rules: [],
+        l1Rules: [],
+        l2Rules: [],
+        status: 'ACCEPT',
+        errorType: null,
+      });
+
+      evaluateWestgard(state.runs);
+      renderAll();
+      scrollChartsToEnd();
+    }
+
+    function initBaselineRuns(count = 15) {
+      state.runs = [];
+      state.driftStep = 0;
+      for (let i = 0; i < count; i++) {
+        // Generate clean in-control baseline points balanced around 0 SD
+        let z1 = randNormal() * 0.75;
+        let z2 = randNormal() * 0.75;
+        z1 = Math.max(-1.65, Math.min(1.65, z1));
+        z2 = Math.max(-1.65, Math.min(1.65, z2));
+        // Prevent accidental initial 4_1s or 10_x streaks
+        if (i % 3 === 0) z1 = -Math.abs(z1) * 0.7;
+        if (i % 3 === 1) z1 = Math.abs(z1) * 0.7;
+        if (i % 2 === 0) z2 = Math.abs(z2) * 0.65;
+        else z2 = -Math.abs(z2) * 0.65;
+
+        state.runs.push({
+          run: i + 1,
+          l1Val: state.analyte.l1Mean + z1 * state.analyte.l1Sd,
+          l2Val: state.analyte.l2Mean + z2 * state.analyte.l2Sd,
+          z1,
+          z2,
+          rules: [],
+          l1Rules: [],
+          l2Rules: [],
+          status: 'ACCEPT',
+          errorType: null,
+        });
+      }
+      evaluateWestgard(state.runs);
+      renderAll();
+    }
+
+    function scrollChartsToEnd() {
+      const w1 = document.getElementById('chartWrapL1');
+      const w2 = document.getElementById('chartWrapL2');
+      w1.scrollLeft = w1.scrollWidth;
+      w2.scrollLeft = w2.scrollWidth;
+    }
+
+    // =========================================================================
+    // 5. CRISP HIDPI CANVAS LEVEY-JENNINGS CHART RENDERING
+    // =========================================================================
+    const chartMeta = {
+      l1: { points: [], padL: 52, padR: 62, padT: 22, padB: 28, width: 700, height: 220, maxRuns: 30 },
+      l2: { points: [], padL: 52, padR: 62, padT: 22, padB: 28, width: 700, height: 220, maxRuns: 30 },
+    };
+
+    function drawLJChart(level) {
+      const isL1 = level === 'l1';
+      const canvas = document.getElementById(isL1 ? 'canvasL1' : 'canvasL2');
+      const wrap = document.getElementById(isL1 ? 'chartWrapL1' : 'chartWrapL2');
+      const ctx = canvas.getContext('2d');
+      const isDark = document.documentElement.classList.contains('dark');
+
+      const dpr = window.devicePixelRatio || 1;
+      const totalSlots = Math.max(30, state.runs.length + 1);
+      const minWidth = Math.max(wrap.clientWidth - 2, 560);
+      const cssWidth = totalSlots > 30 ? Math.max(minWidth, totalSlots * 26 + 114) : minWidth;
+      const cssHeight = 220;
+
+      canvas.style.width = cssWidth + 'px';
+      canvas.style.height = cssHeight + 'px';
+      canvas.width = Math.round(cssWidth * dpr);
+      canvas.height = Math.round(cssHeight * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const padL = 50, padR = 64, padT = 22, padB = 28;
+      const plotW = cssWidth - padL - padR;
+      const plotH = cssHeight - padT - padB;
+      const yMin = -4, yMax = 4;
+
+      const xOfRun = (runNum) => padL + ((runNum - 1) / Math.max(1, totalSlots - 1)) * plotW;
+      const yOfZ = (z) => {
+        const clamped = Math.max(yMin, Math.min(yMax, z));
+        return padT + ((yMax - clamped) / (yMax - yMin)) * plotH;
+      };
+
+      // Save geometry for hover & click
+      chartMeta[level] = { points: [], padL, padR, padT, padB, width: cssWidth, height: cssHeight, plotW, plotH, yMin, yMax, totalSlots };
+
+      // Background
+      ctx.fillStyle = isDark ? '#020617' : '#ffffff';
+      ctx.fillRect(0, 0, cssWidth, cssHeight);
+
+      // Subtle ±2s to ±3s warning band shading
+      ctx.fillStyle = isDark ? 'rgba(245, 158, 11, 0.05)' : 'rgba(254, 243, 199, 0.35)';
+      ctx.fillRect(padL, yOfZ(3), plotW, yOfZ(2) - yOfZ(3));
+      ctx.fillRect(padL, yOfZ(-2), plotW, yOfZ(-3) - yOfZ(-2));
+
+      // Subtle beyond ±3s rejection band shading
+      ctx.fillStyle = isDark ? 'rgba(239, 68, 68, 0.07)' : 'rgba(254, 226, 226, 0.45)';
+      ctx.fillRect(padL, yOfZ(4), plotW, yOfZ(3) - yOfZ(4));
+      ctx.fillRect(padL, yOfZ(-3), plotW, yOfZ(-4) - yOfZ(-3));
+
+      // Vertical run gridlines
+      ctx.strokeStyle = isDark ? '#1e293b' : '#f1f5f9';
+      ctx.lineWidth = 1;
+      for (let r = 1; r <= totalSlots; r++) {
+        const x = xOfRun(r);
+        ctx.beginPath();
+        ctx.moveTo(x, padT);
+        ctx.lineTo(x, padT + plotH);
+        ctx.stroke();
+
+        // X-axis run labels
+        if (r === 1 || r % 5 === 0 || r === totalSlots) {
+          ctx.fillStyle = isDark ? '#64748b' : '#64748b';
+          ctx.font = '10px JetBrains Mono, monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(String(r), x, cssHeight - 10);
+        }
+      }
+
+      // Horizontal Reference Lines (+3s to -3s)
+      const mean = isL1 ? state.analyte.l1Mean : state.analyte.l2Mean;
+      const sd = isL1 ? state.analyte.l1Sd : state.analyte.l2Sd;
+
+      const refLines = [
+        { z: 3,  label: '+3s', color: '#dc2626', dash: [5, 4], lw: 1.3 },
+        { z: 2,  label: '+2s', color: '#d97706', dash: [5, 4], lw: 1.2 },
+        { z: 1,  label: '+1s', color: isDark ? '#475569' : '#94a3b8', dash: [2, 3], lw: 1.0 },
+        { z: 0,  label: 'Mean', color: '#16a34a', dash: [], lw: 1.6 },
+        { z: -1, label: '-1s', color: isDark ? '#475569' : '#94a3b8', dash: [2, 3], lw: 1.0 },
+        { z: -2, label: '-2s', color: '#d97706', dash: [5, 4], lw: 1.2 },
+        { z: -3, label: '-3s', color: '#dc2626', dash: [5, 4], lw: 1.3 },
+      ];
+
+      refLines.forEach(line => {
+        const y = yOfZ(line.z);
+        ctx.save();
+        ctx.strokeStyle = line.color;
+        ctx.lineWidth = line.lw;
+        ctx.setLineDash(line.dash);
+        ctx.beginPath();
+        ctx.moveTo(padL, y);
+        ctx.lineTo(padL + plotW, y);
+        ctx.stroke();
+        ctx.restore();
+
+        // Left SD label
+        ctx.fillStyle = line.z === 0 ? '#16a34a' : (Math.abs(line.z) === 3 ? '#dc2626' : (Math.abs(line.z) === 2 ? '#d97706' : (isDark ? '#94a3b8' : '#64748b')));
+        ctx.font = line.z === 0 ? '600 10px JetBrains Mono, monospace' : '500 10px JetBrains Mono, monospace';
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(line.label, padL - 8, y);
+
+        // Right actual concentration label
+        const conc = mean + line.z * sd;
+        ctx.fillStyle = isDark ? '#94a3b8' : '#475569';
+        ctx.font = '10px JetBrains Mono, monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText(fmtVal(conc), padL + plotW + 8, y);
+      });
+
+      // Plot connecting line
+      if (state.runs.length > 0) {
+        ctx.save();
+        ctx.strokeStyle = isL1 ? (isDark ? '#38bdf8' : '#0284c7') : (isDark ? '#2dd4bf' : '#0d9488');
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        state.runs.forEach((pt, idx) => {
+          const x = xOfRun(pt.run);
+          const y = yOfZ(isL1 ? pt.z1 : pt.z2);
+          if (idx === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Plot data points & violation badges
+      state.runs.forEach(pt => {
+        const z = isL1 ? pt.z1 : pt.z2;
+        const levelRules = isL1 ? pt.l1Rules : pt.l2Rules;
+        const rejectRules = levelRules.filter(r => r !== '1_2s');
+        const isRejected = rejectRules.length > 0;
+        const isWarn = !isRejected && levelRules.includes('1_2s');
+
+        const x = xOfRun(pt.run);
+        const y = yOfZ(z);
+        chartMeta[level].points.push({ x, y, runObj: pt, level });
+
+        const isHovered = state.hoverInfo && state.hoverInfo.run === pt.run && state.hoverInfo.level === level;
+        const radius = isHovered ? 6.5 : (isRejected ? 5.2 : 4.2);
+
+        ctx.beginPath();
+        ctx.arc(x, y, radius, 0, Math.PI * 2);
+
+        if (isRejected) {
+          ctx.fillStyle = '#dc2626';
+          ctx.fill();
+          ctx.lineWidth = 1.8;
+          ctx.strokeStyle = isDark ? '#020617' : '#ffffff';
+          ctx.stroke();
+
+          // Rule badge above/below point
+          const badgeText = formatRuleLabel(rejectRules[0]);
+          ctx.font = '700 9px JetBrains Mono, monospace';
+          const tw = ctx.measureText(badgeText).width + 8;
+          const bx = x - tw / 2;
+          const by = z >= 0 ? Math.max(4, y - 21) : Math.min(cssHeight - 20, y + 9);
+
+          ctx.fillStyle = '#dc2626';
+          ctx.beginPath();
+          ctx.roundRect(bx, by, tw, 13, 3);
+          ctx.fill();
+
+          ctx.fillStyle = '#ffffff';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(badgeText, x, by + 6.5);
+        } else if (isWarn) {
+          ctx.fillStyle = isDark ? '#0f172a' : '#ffffff';
+          ctx.fill();
+          ctx.lineWidth = 2.4;
+          ctx.strokeStyle = '#d97706';
+          ctx.stroke();
+        } else {
+          ctx.fillStyle = isL1 ? '#0284c7' : '#0d9488';
+          ctx.fill();
+          ctx.lineWidth = 1.4;
+          ctx.strokeStyle = isDark ? '#020617' : '#ffffff';
+          ctx.stroke();
+        }
+      });
+    }
+
+    // =========================================================================
+    // 6. UI UPDATES: BANNER, STATISTICS, AUDIT LOG
+    // =========================================================================
+    function updateDecisionBanner() {
+      const banner = document.getElementById('decisionBanner');
+      const icon = document.getElementById('decisionIcon');
+      const title = document.getElementById('decisionTitle');
+      const errBadge = document.getElementById('decisionErrorType');
+      const detail = document.getElementById('decisionDetail');
+      const runBadge = document.getElementById('decisionRunBadge');
+
+      if (state.runs.length === 0) {
+        banner.className = 'rounded-xl border p-4 bg-slate-100 border-slate-200 dark:bg-slate-900 dark:border-slate-800 transition-colors';
+        icon.className = 'w-9 h-9 rounded-lg flex items-center justify-center shrink-0 bg-slate-500 text-white';
+        title.className = 'text-sm sm:text-base font-bold tracking-tight text-slate-800 dark:text-slate-200';
+        title.textContent = 'NO QC RUNS RECORDED';
+        errBadge.classList.add('hidden');
+        detail.className = 'text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-0.5';
+        detail.textContent = 'Click "Run Next QC" or click directly on a chart to begin plotting.';
+        runBadge.textContent = 'Run #0';
+        return;
+      }
+
+      const latest = state.runs[state.runs.length - 1];
+      runBadge.textContent = `Run #${latest.run}`;
+
+      if (latest.status === 'REJECT') {
+        banner.className = 'rounded-xl border p-4 bg-rose-50 border-rose-200 dark:bg-rose-950/40 dark:border-rose-800/60 transition-colors';
+        icon.className = 'w-9 h-9 rounded-lg flex items-center justify-center shrink-0 bg-rose-600 text-white';
+        icon.innerHTML = `<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>`;
+        title.className = 'text-sm sm:text-base font-bold tracking-tight text-rose-900 dark:text-rose-200';
+        const violated = latest.rules.filter(r => r !== '1_2s').map(formatRuleLabel).join(', ');
+        title.textContent = `REJECT RUN — ${violated} VIOLATED`;
+
+        errBadge.classList.remove('hidden');
+        errBadge.className = 'px-2 py-0.5 rounded text-[11px] font-semibold uppercase tracking-wide bg-rose-200 text-rose-900 dark:bg-rose-900 dark:text-rose-200';
+        errBadge.textContent = latest.errorType;
+
+        detail.className = 'text-xs sm:text-sm text-rose-800/90 dark:text-rose-300/90 mt-0.5';
+        if (latest.errorType === 'Random Error') {
+          detail.textContent = 'Hold patient results. Inspect for pipetting bubbles, sample/reagent probe clogs, or unstable power/temperature. Re-run fresh QC.';
+        } else if (latest.errorType === 'Systematic Error') {
+          detail.textContent = 'Hold patient results. Check calibration curve, reagent lot/stability, lamp/detector drift, or control reconstitution. Recalibrate before re-testing.';
+        } else {
+          detail.textContent = 'Hold patient results. Both random and systematic error flags detected. Perform full instrument check, recalibrate, and repeat QC.';
+        }
+        runBadge.className = 'mono text-xs font-semibold px-2.5 py-1 rounded-md bg-white/80 dark:bg-slate-900/70 border border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-300 self-start sm:self-center shrink-0';
+      } else if (latest.status === 'WARNING') {
+        banner.className = 'rounded-xl border p-4 bg-amber-50 border-amber-200 dark:bg-amber-950/40 dark:border-amber-800/60 transition-colors';
+        icon.className = 'w-9 h-9 rounded-lg flex items-center justify-center shrink-0 bg-amber-500 text-white';
+        icon.innerHTML = `<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg>`;
+        title.className = 'text-sm sm:text-base font-bold tracking-tight text-amber-900 dark:text-amber-200';
+        title.textContent = 'WARNING — 1₂s RULE TRIGGERED';
+        errBadge.classList.remove('hidden');
+        errBadge.className = 'px-2 py-0.5 rounded text-[11px] font-semibold uppercase tracking-wide bg-amber-200 text-amber-900 dark:bg-amber-900 dark:text-amber-200';
+        errBadge.textContent = 'Screening Flag';
+        detail.className = 'text-xs sm:text-sm text-amber-800/90 dark:text-amber-300/90 mt-0.5';
+        detail.textContent = 'Single control exceeded ±2 SD without triggering a rejection rule. Inspect trend and monitor next run closely; patient results may be released per lab policy.';
+        runBadge.className = 'mono text-xs font-semibold px-2.5 py-1 rounded-md bg-white/80 dark:bg-slate-900/70 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300 self-start sm:self-center shrink-0';
+      } else {
+        banner.className = 'rounded-xl border p-4 bg-emerald-50 border-emerald-200 dark:bg-emerald-950/40 dark:border-emerald-800/60 transition-colors';
+        icon.className = 'w-9 h-9 rounded-lg flex items-center justify-center shrink-0 bg-emerald-600 text-white';
+        icon.innerHTML = `<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>`;
+        title.className = 'text-sm sm:text-base font-bold tracking-tight text-emerald-900 dark:text-emerald-200';
+        title.textContent = 'ACCEPT RUN — IN CONTROL';
+        errBadge.classList.add('hidden');
+        detail.className = 'text-xs sm:text-sm text-emerald-800/90 dark:text-emerald-300/90 mt-0.5';
+        detail.textContent = 'All control levels within acceptable Westgard limits. Patient results may be released.';
+        runBadge.className = 'mono text-xs font-semibold px-2.5 py-1 rounded-md bg-white/80 dark:bg-slate-900/70 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 self-start sm:self-center shrink-0';
+      }
+    }
+
+    function updateStatistics() {
+      const n = state.runs.length;
+      const rejects = state.runs.filter(r => r.status === 'REJECT').length;
+      document.getElementById('statsSummaryCounts').textContent = `Runs: ${n} | Rejects: ${rejects}`;
+
+      const calcStats = (vals) => {
+        if (vals.length === 0) return { mean: '--', sd: '--', cv: '--' };
+        const mean = vals.reduce((a, b) => a + b, 0) / vals.length;
+        const variance = vals.length > 1
+          ? vals.reduce((a, b) => a + Math.pow(b - mean, 2), 0) / (vals.length - 1)
+          : 0;
+        const sd = Math.sqrt(variance);
+        const cv = mean !== 0 ? (sd / mean) * 100 : 0;
+        return { mean: fmtVal(mean), sd: fmtVal(sd), cv: cv.toFixed(2) + '%' };
+      };
+
+      const s1 = calcStats(state.runs.map(r => r.l1Val));
+      const s2 = calcStats(state.runs.map(r => r.l2Val));
+
+      document.getElementById('statL1Mean').textContent = s1.mean;
+      document.getElementById('statL1Sd').textContent = s1.sd;
+      document.getElementById('statL1Cv').textContent = s1.cv;
+
+      document.getElementById('statL2Mean').textContent = s2.mean;
+      document.getElementById('statL2Sd').textContent = s2.sd;
+      document.getElementById('statL2Cv').textContent = s2.cv;
+    }
+
+    function updateAuditLog() {
+      const tbody = document.getElementById('auditLogBody');
+      if (state.runs.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-slate-400">No runs logged yet.</td></tr>`;
+        return;
+      }
+
+      // Show newest runs at the top
+      const rowsHtml = [...state.runs].reverse().map(r => {
+        const badgeCls = r.status === 'REJECT'
+          ? 'bg-rose-100 text-rose-800 dark:bg-rose-900/50 dark:text-rose-300'
+          : r.status === 'WARNING'
+          ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300'
+          : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300';
+
+        const rulesText = r.rules.length > 0
+          ? r.rules.map(code => `<span class="inline-block px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 mono text-[11px] font-semibold mr-1">${formatRuleLabel(code)}</span>`).join('')
+          : '<span class="text-slate-400">None</span>';
+
+        return `
+          <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
+            <td class="py-2 px-3 mono font-semibold text-slate-700 dark:text-slate-300">#${r.run}</td>
+            <td class="py-2 px-3 mono">${fmtVal(r.l1Val)} <span class="text-slate-400">(${fmtZ(r.z1)})</span></td>
+            <td class="py-2 px-3 mono">${fmtVal(r.l2Val)} <span class="text-slate-400">(${fmtZ(r.z2)})</span></td>
+            <td class="py-2 px-3">${rulesText}</td>
+            <td class="py-2 px-3 text-right">
+              <span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wide ${badgeCls}">${r.status}</span>
+            </td>
+          </tr>
+        `;
+      }).join('');
+      tbody.innerHTML = rowsHtml;
+    }
+
+    function updateTargetLabels() {
+      const a = state.analyte;
+      document.getElementById('headerAnalyteBadge').textContent = `${a.name} (${a.unit})`;
+      document.getElementById('l1TargetLabel').textContent = `Target: ${fmtVal(a.l1Mean)} ± ${fmtVal(a.l1Sd)} ${a.unit}`;
+      document.getElementById('l2TargetLabel').textContent = `Target: ${fmtVal(a.l2Mean)} ± ${fmtVal(a.l2Sd)} ${a.unit}`;
+      document.getElementById('targetL1Mean').value = a.l1Mean;
+      document.getElementById('targetL1Sd').value = a.l1Sd;
+      document.getElementById('targetL2Mean').value = a.l2Mean;
+      document.getElementById('targetL2Sd').value = a.l2Sd;
+    }
+
+    function renderAll() {
+      updateTargetLabels();
+      drawLJChart('l1');
+      drawLJChart('l2');
+      updateDecisionBanner();
+      updateStatistics();
+      updateAuditLog();
+    }
+
+    // =========================================================================
+    // 7. INTERACTIVE TOOLTIP & CLICK-TO-PLOT ON CANVASES
+    // =========================================================================
+    const tooltip = document.getElementById('chartTooltip');
+
+    function setupCanvasInteraction(level) {
+      const canvas = document.getElementById(level === 'l1' ? 'canvasL1' : 'canvasL2');
+
+      canvas.addEventListener('mousemove', (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const mx = e.clientX - rect.left;
+        const my = e.clientY - rect.top;
+        const meta = chartMeta[level];
+
+        let nearest = null;
+        let minDist = 14;
+        for (const pt of meta.points) {
+          const d = Math.hypot(pt.x - mx, pt.y - my);
+          if (d < minDist) {
+            minDist = d;
+            nearest = pt;
+          }
+        }
+
+        if (nearest) {
+          const r = nearest.runObj;
+          const isL1 = level === 'l1';
+          const val = isL1 ? r.l1Val : r.l2Val;
+          const z = isL1 ? r.z1 : r.z2;
+          const rulesStr = r.rules.length ? r.rules.map(formatRuleLabel).join(', ') : 'None';
+
+          state.hoverInfo = { run: r.run, level };
+          drawLJChart(level);
+
+          const statusColor = r.status === 'REJECT' ? 'text-rose-400' : r.status === 'WARNING' ? 'text-amber-400' : 'text-emerald-400';
+          tooltip.innerHTML = `
+            <div class="flex items-center justify-between gap-4 border-b border-slate-700 pb-1.5 mb-1.5">
+              <span class="font-bold">Run #${r.run} &bull; ${isL1 ? 'Level 1' : 'Level 2'}</span>
+              <span class="font-bold uppercase text-[10px] ${statusColor}">${r.status}</span>
+            </div>
+            <div class="space-y-1 mono text-[11px]">
+              <div class="flex justify-between gap-4"><span class="text-slate-400">Value:</span><span>${fmtVal(val)} ${state.analyte.unit}</span></div>
+              <div class="flex justify-between gap-4"><span class="text-slate-400">Z-Score:</span><span>${fmtZ(z)}</span></div>
+              <div class="flex justify-between gap-4"><span class="text-slate-400">Rules:</span><span class="text-amber-300">${rulesStr}</span></div>
+            </div>
+          `;
+          tooltip.classList.remove('hidden');
+          const tx = Math.min(window.innerWidth - 230, e.clientX + 14);
+          const ty = Math.min(window.innerHeight - 130, e.clientY + 14);
+          tooltip.style.left = tx + 'px';
+          tooltip.style.top = ty + 'px';
+        } else {
+          if (state.hoverInfo) {
+            state.hoverInfo = null;
+            drawLJChart(level);
+          }
+          tooltip.classList.add('hidden');
+        }
+      });
+
+      canvas.addEventListener('mouseleave', () => {
+        if (state.hoverInfo) {
+          state.hoverInfo = null;
+          drawLJChart(level);
+        }
+        tooltip.classList.add('hidden');
+      });
+
+      // Click-to-Plot a new run at the clicked SD level
+      canvas.addEventListener('click', (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const my = e.clientY - rect.top;
+        const meta = chartMeta[level];
+        if (my < meta.padT || my > meta.padT + meta.plotH) return;
+
+        const frac = (my - meta.padT) / meta.plotH;
+        const clickedZ = meta.yMax - frac * (meta.yMax - meta.yMin);
+        const neutralOtherZ = randNormal() * 0.65;
+
+        if (level === 'l1') {
+          generateNextRun(clickedZ, neutralOtherZ);
+        } else {
+          generateNextRun(neutralOtherZ, clickedZ);
+        }
+      });
+    }
+
+    // Synchronize horizontal scrolling between L1 and L2 charts
+    const wrapL1 = document.getElementById('chartWrapL1');
+    const wrapL2 = document.getElementById('chartWrapL2');
+    wrapL1.addEventListener('scroll', () => { wrapL2.scrollLeft = wrapL1.scrollLeft; });
+    wrapL2.addEventListener('scroll', () => { wrapL1.scrollLeft = wrapL2.scrollLeft; });
+
+    // =========================================================================
+    // 8. EVENT LISTENERS & CONTROLS
+    // =========================================================================
+    // Theme Toggle
+    document.getElementById('themeToggle').addEventListener('click', () => {
+      const html = document.documentElement;
+      const isDark = html.classList.toggle('dark');
+      document.getElementById('themeLabel').textContent = isDark ? 'Light' : 'Dark';
+      drawLJChart('l1');
+      drawLJChart('l2');
+    });
+
+    // Action Buttons
+    document.getElementById('runNextBtn').addEventListener('click', () => generateNextRun());
+    document.getElementById('run10Btn').addEventListener('click', () => {
+      for (let i = 0; i < 10; i++) generateNextRun();
+    });
+
+    const autoBtn = document.getElementById('autoPlayBtn');
+    const autoDot = document.getElementById('autoStatusDot');
+    function stopAutoPlay() {
+      if (state.autoPlayTimer) {
+        clearInterval(state.autoPlayTimer);
+        state.autoPlayTimer = null;
+        autoBtn.textContent = 'Auto-Play';
+        autoDot.classList.add('hidden');
+      }
+    }
+    autoBtn.addEventListener('click', () => {
+      if (state.autoPlayTimer) {
+        stopAutoPlay();
+      } else {
+        autoBtn.textContent = 'Pause';
+        autoDot.classList.remove('hidden');
+        generateNextRun();
+        state.autoPlayTimer = setInterval(() => generateNextRun(), 650);
+      }
+    });
+
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      stopAutoPlay();
+      setSliders(0, 0, 1.0);
+      initBaselineRuns(15);
+    });
+
+    // Sliders
+    function setSliders(bias, drift, noise) {
+      state.bias = bias;
+      state.drift = drift;
+      state.driftStep = 0;
+      state.noise = noise;
+      document.getElementById('biasSlider').value = bias;
+      document.getElementById('driftSlider').value = drift;
+      document.getElementById('noiseSlider').value = noise;
+      document.getElementById('biasVal').textContent = (bias >= 0 ? '+' : '') + bias.toFixed(1) + ' SD';
+      document.getElementById('driftVal').textContent = (drift >= 0 ? '+' : '') + drift.toFixed(2) + ' SD';
+      document.getElementById('noiseVal').textContent = noise.toFixed(1) + '×';
+    }
+
+    document.getElementById('biasSlider').addEventListener('input', (e) => {
+      state.bias = parseFloat(e.target.value);
+      document.getElementById('biasVal').textContent = (state.bias >= 0 ? '+' : '') + state.bias.toFixed(1) + ' SD';
+    });
+    document.getElementById('driftSlider').addEventListener('input', (e) => {
+      state.drift = parseFloat(e.target.value);
+      state.driftStep = 0;
+      document.getElementById('driftVal').textContent = (state.drift >= 0 ? '+' : '') + state.drift.toFixed(2) + ' SD';
+    });
+    document.getElementById('noiseSlider').addEventListener('input', (e) => {
+      state.noise = parseFloat(e.target.value);
+      document.getElementById('noiseVal').textContent = state.noise.toFixed(1) + '×';
+    });
+    document.getElementById('errorTarget').addEventListener('change', (e) => {
+      state.errorTarget = e.target.value;
+    });
+
+    // Quick Error Scenarios
+    document.querySelectorAll('.scenario-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const sc = btn.dataset.scenario;
+        if (sc === 'normal') {
+          setSliders(0, 0, 1.0);
+        } else if (sc === 'spike') {
+          // Immediately inject a dramatic random spike (alternating 1_3s or R_4s)
+          const triggerR4s = Math.random() > 0.5;
+          if (triggerR4s) {
+            generateNextRun(2.45, -2.35);
+          } else {
+            const sign = Math.random() > 0.5 ? 1 : -1;
+            generateNextRun(sign * 3.45, randNormal() * 0.6);
+          }
+        } else if (sc === 'shift') {
+          setSliders(1.8, 0, 1.0);
+          for (let i = 0; i < 4; i++) generateNextRun();
+        } else if (sc === 'drift') {
+          setSliders(0, 0.25, 1.0);
+          for (let i = 0; i < 6; i++) generateNextRun();
+        } else if (sc === 'imprecision') {
+          setSliders(0, 0, 2.2);
+          for (let i = 0; i < 5; i++) generateNextRun();
+        }
+      });
+    });
+
+    // Manual Run Entry
+    document.getElementById('manualForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const v1 = parseFloat(document.getElementById('manualL1').value);
+      const v2 = parseFloat(document.getElementById('manualL2').value);
+      if (isNaN(v1) || isNaN(v2)) return;
+      const z1 = (v1 - state.analyte.l1Mean) / state.analyte.l1Sd;
+      const z2 = (v2 - state.analyte.l2Mean) / state.analyte.l2Sd;
+      generateNextRun(z1, z2);
+      document.getElementById('manualL1').value = '';
+      document.getElementById('manualL2').value = '';
+    });
+
+    // Westgard Rule Checkboxes & Mode Toggle
+    document.querySelectorAll('.rule-toggle').forEach(cb => {
+      cb.addEventListener('change', (e) => {
+        state.rules[e.target.dataset.rule] = e.target.checked;
+        evaluateWestgard(state.runs);
+        renderAll();
+      });
+    });
+
+    const modeClassicBtn = document.getElementById('modeClassic');
+    const modeModernBtn = document.getElementById('modeModern');
+    const modeDesc = document.getElementById('modeDesc');
+
+    function setMode(mode) {
+      state.mode = mode;
+      const activeCls = 'px-2 py-1 rounded-md bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm cursor-pointer';
+      const inactiveCls = 'px-2 py-1 rounded-md text-slate-500 dark:text-slate-400 cursor-pointer';
+      modeClassicBtn.className = mode === 'classic' ? activeCls : inactiveCls;
+      modeModernBtn.className = mode === 'modern' ? activeCls : inactiveCls;
+      modeDesc.innerHTML = mode === 'classic'
+        ? '<strong>Classic Westgard:</strong> 1<sub>2s</sub> acts as a warning screen; rejection rules are evaluated only when a control exceeds &plusmn;2 SD.'
+        : '<strong>Modern Westgard:</strong> All enabled rejection rules are evaluated independently on every run without requiring 1<sub>2s</sub> first.';
+      evaluateWestgard(state.runs);
+      renderAll();
+    }
+    modeClassicBtn.addEventListener('click', () => setMode('classic'));
+    modeModernBtn.addEventListener('click', () => setMode('modern'));
+
+    // Analyte Presets & Custom Inputs
+    document.getElementById('analytePreset').addEventListener('change', (e) => {
+      state.presetKey = e.target.value;
+      state.analyte = { ...PRESETS[state.presetKey] };
+      stopAutoPlay();
+      setSliders(0, 0, 1.0);
+      initBaselineRuns(15);
+    });
+
+    ['targetL1Mean', 'targetL1Sd', 'targetL2Mean', 'targetL2Sd'].forEach(id => {
+      document.getElementById(id).addEventListener('change', () => {
+        const l1m = parseFloat(document.getElementById('targetL1Mean').value);
+        const l1s = parseFloat(document.getElementById('targetL1Sd').value);
+        const l2m = parseFloat(document.getElementById('targetL2Mean').value);
+        const l2s = parseFloat(document.getElementById('targetL2Sd').value);
+        if (l1s > 0 && l2s > 0 && !isNaN(l1m) && !isNaN(l2m)) {
+          state.analyte.l1Mean = l1m;
+          state.analyte.l1Sd = l1s;
+          state.analyte.l2Mean = l2m;
+          state.analyte.l2Sd = l2s;
+          document.getElementById('analytePreset').value = 'custom';
+          evaluateWestgard(state.runs);
+          renderAll();
+        }
+      });
+    });
+
+    // CSV Export
+    document.getElementById('exportCsvBtn').addEventListener('click', () => {
+      const headers = ['Run', 'Analyte', 'Unit', 'L1_Value', 'L1_Z', 'L2_Value', 'L2_Z', 'Triggered_Rules', 'Decision', 'Error_Type'];
+      const rows = state.runs.map(r => [
+        r.run,
+        state.analyte.name,
+        state.analyte.unit,
+        fmtVal(r.l1Val),
+        r.z1.toFixed(2),
+        fmtVal(r.l2Val),
+        r.z2.toFixed(2),
+        `"${r.rules.join('; ')}"`,
+        r.status,
+        `"${r.errorType || 'None'}"`,
+      ].join(','));
+      const csv = [headers.join(','), ...rows].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `LJ_Westgard_QC_${state.analyte.name}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    // Responsive Redraw
+    window.addEventListener('resize', () => {
+      drawLJChart('l1');
+      drawLJChart('l2');
+    });
+
+    // =========================================================================
+    // 9. INITIALIZE ON LOAD
+    // =========================================================================
+    window.onload = () => {
+      setupCanvasInteraction('l1');
+      setupCanvasInteraction('l2');
+      initBaselineRuns(15);
+    };
+  </script>
+</body>
+</html>
