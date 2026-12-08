@@ -1,0 +1,86 @@
+{
+  "chapters": [
+    {
+      "number": 1,
+      "title": "Pre-analysis",
+      "pages": "01–28",
+      "topics": "Blood collection; sample tubes; urine collection; specimen processing; transport; dilution and concentration; pre-analytic variables."
+    },
+    {
+      "number": 2,
+      "title": "Analysis",
+      "pages": "29–66",
+      "topics": "Laboratory statistics; assay validation; internal and external QC; QC rules and charts; reference intervals."
+    },
+    {
+      "number": 3,
+      "title": "RGW, automation, hazards, POCT",
+      "pages": "67–86",
+      "topics": "Reagent grade water; automation and LIMS; safety; point-of-care testing."
+    },
+    {
+      "number": 4,
+      "title": "Optical technique",
+      "pages": "87–120",
+      "topics": "Light; spectroscopy; photometry; atomic spectroscopy; luminescence; nephelometry and turbidometry; flow cytometry."
+    },
+    {
+      "number": 5,
+      "title": "Chromatography, MS and osmometry",
+      "pages": "121–142",
+      "topics": "TLC; GC; LC; mass spectrometry; osmometry."
+    },
+    {
+      "number": 6,
+      "title": "Electrophoresis and electrochemistry",
+      "pages": "143–172",
+      "topics": "Electrochemistry; electrophoresis; gel electrophoresis; automation; blotting; nucleic acid hybridization."
+    },
+    {
+      "number": 7,
+      "title": "Immunoassay",
+      "pages": "173–195",
+      "topics": "Precipitation; agglutination; immunofixation; ELISA; EMIT; CEDIA; CLIA; FIA; RIA; lateral flow."
+    },
+    {
+      "number": 8,
+      "title": "Practical",
+      "pages": "196–223",
+      "topics": "Laboratory instruments; glucose, creatinine, urea, total bilirubin, cholesterol and triglyceride estimation."
+    }
+  ],
+  "experiments": [
+    {
+      "chapter": 2,
+      "id": "2.01",
+      "title": "Levey–Jennings & Westgard rules",
+      "file": "lj-westgard.html",
+      "pages": "52–56",
+      "description": "Investigate two QC levels, edit results, interpret six rules and compare run decisions."
+    },
+    {
+      "chapter": 2,
+      "id": "2.02",
+      "title": "CUSUM & Levey–Jennings",
+      "file": "cusum.html",
+      "pages": "56",
+      "description": "Compare sustained bias, drift and random error using adjustable k and h."
+    },
+    {
+      "chapter": 4,
+      "id": "4.01",
+      "title": "Interactive colorimetry",
+      "file": "colorimetry.html",
+      "pages": "91–95 (Beer–Lambert law: p. 92)",
+      "description": "Explore concentration, path length, absorptivity, absorbance and transmittance."
+    },
+    {
+      "chapter": 6,
+      "id": "6.01",
+      "title": "SDS-PAGE electrophoresis",
+      "file": "sds-page.html",
+      "pages": "147, 157–159",
+      "description": "Vary protein mass, voltage, gel concentration and run time to explore molecular sieving."
+    }
+  ]
+}
